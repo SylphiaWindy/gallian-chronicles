@@ -1,10 +1,22 @@
 [CmdletBinding()]
 param(
     [string] $IsoPath = "Senjou no Valkyria 3 E2 - Extra Edition (Japan).iso",
-    [string] $OutputDirectory = "analysis"
+    [string] $OutputDirectory = "",
+    # chinese: the Chinese translation of the original game (ULJM-05781). Its
+    # EBOOT.BIN is a plain ELF, so it is written as EBOOT.ELF, ready for
+    # generate-aot.ps1; prepare-elf.ps1 is not needed.
+    [ValidateSet("japanese", "chinese")]
+    [string] $Edition = "japanese"
 )
 
 $ErrorActionPreference = "Stop"
+$chinese = $Edition -eq "chinese"
+if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = if ($chinese) { "analysis/chinese" } else { "analysis" } }
+$executableName = if ($chinese) { "EBOOT.ELF" } else { "EBOOT.BIN" }
+# The Japanese edition: the UMD's EBOOT.BIN, or the PlayStation Store's.
+$expectedHashes = if ($chinese) { @("13768a86f965860ae59a6ac1bc1c16c36ef85c50897dd5cb7f23cd13d0f66447") }
+                  else { @("3879146a4c4a9f31fa0435edd6c53c94e5e9e55bb838be269246cfd35e95dcbf",
+                           "3e41864dd0a10cfae3cdd5dad99bbf93f17c7104853b27864ad77e39b2418ed7") }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 function Resolve-WorkspacePath([string] $Path) {
     if ([IO.Path]::IsPathRooted($Path)) { return $Path }
@@ -14,7 +26,7 @@ function Resolve-WorkspacePath([string] $Path) {
 $iso = Resolve-WorkspacePath $IsoPath
 $output = Resolve-WorkspacePath $OutputDirectory
 if (-not (Test-Path -LiteralPath $iso -PathType Leaf)) { throw "ISO not found: $iso" }
-foreach ($name in @("EBOOT.BIN", "PARAM.SFO")) {
+foreach ($name in @($executableName, "PARAM.SFO")) {
     if (Test-Path -LiteralPath (Join-Path $output $name)) {
         throw "Refusing to overwrite existing $name in $output"
     }
@@ -76,13 +88,13 @@ try {
     $eboot = $systemEntries["EBOOT.BIN"]
     if ($null -eq $eboot) { throw "PSP_GAME/SYSDIR/EBOOT.BIN is missing." }
 
-    Write-IsoFile $eboot (Join-Path $output "EBOOT.BIN")
+    Write-IsoFile $eboot (Join-Path $output $executableName)
     Write-IsoFile $sfo (Join-Path $output "PARAM.SFO")
-    $hash = (Get-FileHash -LiteralPath (Join-Path $output "EBOOT.BIN") -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($hash -ne "3879146a4c4a9f31fa0435edd6c53c94e5e9e55bb838be269246cfd35e95dcbf") {
-        throw "Extracted EBOOT.BIN does not match the supported ULJM-05957 Extra Edition hash: $hash"
+    $hash = (Get-FileHash -LiteralPath (Join-Path $output $executableName) -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($hash -notin $expectedHashes) {
+        throw "Extracted EBOOT.BIN does not match the supported $Edition edition's hash: $hash"
     }
-    Write-Host "Extracted and verified EBOOT.BIN and PARAM.SFO in $output"
+    Write-Host "Extracted and verified $executableName and PARAM.SFO in $output"
 } finally {
     $stream.Dispose()
 }

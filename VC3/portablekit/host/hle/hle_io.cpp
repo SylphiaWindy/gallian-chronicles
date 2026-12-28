@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <ctime>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -567,6 +568,12 @@ std::uint32_t ioctl_op(Runtime &rt, AllegrexContext &ctx) {
         header.resize(read_open_file(fd, 0u, header.data(), header.size()));
         const std::uint64_t raw_size = file.filter ? file.unfiltered_size : file.size;
         std::string error;
+        const ProfileVariant *variant = active_variant();
+        if (variant != nullptr && variant->plain_pgd_files && header.size() >= 4u &&
+            std::memcmp(header.data(), "\0PGD", 4u) != 0) {
+            log_once("pgd-" + file.path, "[pgd] " + file.path + ": already decrypted in this edition; read as it is");
+            return 0u;
+        }
         auto opened = pgd::PgdFile::open(header, vkey, raw_size, pgd::player_keys(), error);
         if (!opened) {
             log_once("pgd-" + file.path, "[pgd] " + file.path + ": cannot decrypt: " + error +

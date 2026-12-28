@@ -687,8 +687,8 @@ void remap_inner(Runtime &rt, std::uint32_t buffer, std::uint32_t count) {
 
 // Every pad read: the presets above, then the in-game Settings screen, which
 // while it is open takes the buttons (and the left stick) for itself.
-// The game's sound effect function (VC3's own address: the English edition
-// runs the same code).
+// The game's sound effect function (the Extra Edition's address, through
+// here()).
 constexpr std::uint32_t kPlaySound = 0x08816500u;
 
 void remap(Runtime &rt, std::uint32_t buffer, std::uint32_t count) {
@@ -921,7 +921,7 @@ void register_controls(HleRegistrar &hle) {
                 const auto result = static_cast<std::uint32_t>(got);
                 ctx.fpr[12] = 1.0f;
                 ctx.fpr[13] = 0.0f;
-                portablekit::kernel().call_guest(ctx, kPlaySound, portablekit::GuestCallArguments{sound, 0u, 0u, 0u},
+                portablekit::kernel().call_guest(ctx, here(kPlaySound), portablekit::GuestCallArguments{sound, 0u, 0u, 0u},
                                     [result](AllegrexContext &c, std::uint32_t) { portablekit::kernel().finish(c, result); });
             }
         });

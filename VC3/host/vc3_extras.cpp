@@ -37,6 +37,8 @@
 #include "vc3_extras.hpp"
 
 #include "kernel/kernel.hpp"
+#include "vc3_region.hpp"
+
 #include "profile.hpp"
 #include "psprecomp/corpus_abi.hpp"
 
@@ -51,6 +53,7 @@
 namespace portablekit::vc3 {
 namespace {
 
+// Extra Edition addresses; every use goes through here().
 constexpr std::uint32_t kStartTask = 0x0883A568u;       // (name, a1, a2): starts a task by name
 constexpr std::uint32_t kStartTaskInner = 0x0883A388u;  // (manager, 1000, name, a1, a2)
 constexpr std::uint32_t kTaskManager = 0x08CF16D8u;     // the manager's pointer
@@ -91,7 +94,7 @@ Extras &extras() {
 void start_task(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
     auto &m = memory();
     const std::uint32_t name = ctx.gpr[4], a1 = ctx.gpr[5], a2 = ctx.gpr[6];
-    if (ctx.gpr[31] == kStartFromLink && m.read_c_string(name, 32u) == "VlExtraContentsChecker") {
+    if (ctx.gpr[31] == here(kStartFromLink) && m.read_c_string(name, 32u) == "VlExtraContentsChecker") {
         ctx.set_gpr(2u, 0u);
         ctx.pc = ctx.gpr[31];
         return;
@@ -99,21 +102,21 @@ void start_task(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
     ctx.set_gpr(8u, a2);  // t0
     ctx.set_gpr(6u, name);
     ctx.set_gpr(7u, a1);
-    ctx.set_gpr(4u, m.load32(kTaskManager));
+    ctx.set_gpr(4u, m.load32(here(kTaskManager)));
     ctx.set_gpr(5u, 1000u);
-    ctx.pc = kStartTaskInner;  // a tail call: it returns to our caller
+    ctx.pc = here(kStartTaskInner);  // a tail call: it returns to our caller
 }
 
 std::uint32_t checker_field(std::uint32_t offset) {
-    const std::uint32_t checker = memory().load32(kChecker);
+    const std::uint32_t checker = memory().load32(here(kChecker));
     return checker != 0u ? memory().load32(checker + offset) : 0u;
 }
 
 void checker_status(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
     const std::uint32_t back = ctx.gpr[31];
     std::uint32_t status = checker_field(0x304u);
-    if (back == kStatusAsked) status = 1u;
-    if (back == kStatusDone) status = 5u;
+    if (back == here(kStatusAsked)) status = 1u;
+    if (back == here(kStatusDone)) status = 5u;
     ctx.set_gpr(2u, status);
     ctx.pc = back;
 }
@@ -124,7 +127,7 @@ void read_link_ids() {
     auto &m = memory();
     for (std::uint32_t source = 0; source < kSources; ++source)
         for (std::uint32_t i = 0; i < kPerSource; ++i) {
-            const auto id = static_cast<std::int32_t>(m.load32(kLinkTable + (source * kPerSource + i) * 4u));
+            const auto id = static_cast<std::int32_t>(m.load32(here(kLinkTable) + (source * kPerSource + i) * 4u));
             if (id < 0) break;
             e.link_ids.push_back(id);
         }
@@ -155,7 +158,7 @@ void collect_ids(std::uint32_t self) {
 void checker_found(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
     const std::uint32_t back = ctx.gpr[31];
     std::uint32_t found = checker_field(0x30Cu);
-    if (back == kFoundFromLink) {
+    if (back == here(kFoundFromLink)) {
         auto &m = memory();
         Extras &e = extras();
         read_link_ids();
@@ -164,7 +167,7 @@ void checker_found(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
         for (std::uint32_t slot = 0; slot < kSlots; ++slot) {
             const std::size_t at = e.next + slot;
             const std::int32_t id = at < e.ids.size() ? e.ids[at] : -1;
-            m.store32(kLinkTable + slot * 4u, static_cast<std::uint32_t>(id));
+            m.store32(here(kLinkTable) + slot * 4u, static_cast<std::uint32_t>(id));
             if (id >= 0) found |= 1u << (slot / kPerSource);
         }
         e.next = std::min(e.ids.size(), e.next + kSlots);
@@ -204,7 +207,7 @@ void password_flow(psprecomp::CorpusRuntime &, AllegrexContext &ctx) {
     m.store32(self + kPasswordOn, 0u);
     std::cerr << "[vc3-extras] Unlock Extras: " << e.ids.size() << " items in " << e.passes << " passes\n";
     if (e.passes == 0u)
-        portablekit::kernel().call_guest(ctx, kListOn, GuestCallArguments{self}, [](AllegrexContext &, std::uint32_t) {});
+        portablekit::kernel().call_guest(ctx, here(kListOn), GuestCallArguments{self}, [](AllegrexContext &, std::uint32_t) {});
 }
 
 // The words that relocation leaves alone (lui, relocated lw and jal skipped).
@@ -231,14 +234,14 @@ void install_extras(Runtime &rt) {
     }
     constexpr bool T = true, F = false;
     const Check checks[] = {
-        {kStartTask, {0x27BDFFF0u, 0xAFBF0000u, 0x00C04025u, 0x00A03825u, 0x00803025u, 0u, 0u, 0u}, {T, T, T, T, T, F, F, F}},
-        {kCheckerStatus, {0u, 0u, 0x10800003u, 0x00000000u, 0x10000002u, 0x8C820304u, 0x00001025u, 0x03E00008u},
+        {here(kStartTask), {0x27BDFFF0u, 0xAFBF0000u, 0x00C04025u, 0x00A03825u, 0x00803025u, 0u, 0u, 0u}, {T, T, T, T, T, F, F, F}},
+        {here(kCheckerStatus), {0u, 0u, 0x10800003u, 0x00000000u, 0x10000002u, 0x8C820304u, 0x00001025u, 0x03E00008u},
          {F, F, T, T, T, T, T, T}},
-        {kCheckerFound, {0u, 0u, 0x10800003u, 0x00000000u, 0x10000002u, 0x8C82030Cu, 0x00001025u, 0x03E00008u},
+        {here(kCheckerFound), {0u, 0u, 0x10800003u, 0x00000000u, 0x10000002u, 0x8C82030Cu, 0x00001025u, 0x03E00008u},
          {F, F, T, T, T, T, T, T}},
-        {kLinkFlow, {0x27BDFFA0u, 0xAFB00038u, 0xAFB1003Cu, 0xAFB20040u, 0xAFB30044u, 0xAFB40048u, 0xAFB5004Cu, 0xAFBF0050u},
+        {here(kLinkFlow), {0x27BDFFA0u, 0xAFB00038u, 0xAFB1003Cu, 0xAFB20040u, 0xAFB30044u, 0xAFB40048u, 0xAFB5004Cu, 0xAFBF0050u},
          {T, T, T, T, T, T, T, T}},
-        {kPasswordFlow, {0x27BDFED0u, 0xAFB0010Cu, 0xAFB10110u, 0xAFB20114u, 0xAFB30118u, 0xAFB4011Cu, 0xAFBF0120u, 0x00808025u},
+        {here(kPasswordFlow), {0x27BDFED0u, 0xAFB0010Cu, 0xAFB10110u, 0xAFB20114u, 0xAFB30118u, 0xAFB4011Cu, 0xAFBF0120u, 0x00808025u},
          {T, T, T, T, T, T, T, T}},
     };
     for (const Check &c : checks)
@@ -247,10 +250,10 @@ void install_extras(Runtime &rt) {
                       << " is not as expected: EXTRAS left as the game has it\n";
             return;
         }
-    rt.register_function(kStartTask, &start_task, "vc3_extras_start_task");
-    rt.register_function(kCheckerStatus, &checker_status, "vc3_extras_checker_status");
-    rt.register_function(kCheckerFound, &checker_found, "vc3_extras_checker_found");
-    rt.register_function(kPasswordFlow, &password_flow, "vc3_extras_password_flow");
+    rt.register_function(here(kStartTask), &start_task, "vc3_extras_start_task");
+    rt.register_function(here(kCheckerStatus), &checker_status, "vc3_extras_checker_status");
+    rt.register_function(here(kCheckerFound), &checker_found, "vc3_extras_checker_found");
+    rt.register_function(here(kPasswordFlow), &password_flow, "vc3_extras_password_flow");
     std::cerr << "[vc3-extras] EXTRAS: Unlock Extras (Password) unlocks every data link and password item\n";
 }
 

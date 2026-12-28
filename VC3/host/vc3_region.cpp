@@ -13,7 +13,7 @@ namespace {
 
 struct Mapping {
     std::uint32_t eu_address;  // Valkyria Chronicles II Europe (ULES01417)
-    std::uint32_t address;     // Valkyria Chronicles 3 (both editions)
+    std::uint32_t address;     // Valkyria Chronicles 3 Extra Edition (Japanese and English)
 };
 
 // Made 2026-11-15 (analysis/claude/gen_table.py) from every VC2 Europe address
@@ -186,6 +186,16 @@ constexpr Mapping kVc3[] = {
     {0x08D7D000u, 0x08D7B000u},  // static end (VC3 .bss end 0x08D7A580, rounded)
 };
 
+// The original game's address for each Extra Edition address, sorted by the
+// latter (vc3_original_addresses.inc says how it was made).
+struct EditionMapping {
+    std::uint32_t extra_edition;
+    std::uint32_t original;
+};
+constexpr EditionMapping kOriginal[] = {
+#include "vc3_original_addresses.inc"
+};
+
 struct Fingerprint {
     std::uint32_t eu_address;
     std::uint32_t hash;  // FNV-1a of the first 8 instructions, address fields masked
@@ -282,18 +292,31 @@ Region region() { return Region::Vc3; }
 
 Edition edition() {
     const ProfileVariant *variant = active_variant();
-    return variant != nullptr && std::strcmp(variant->key, "english") == 0 ? Edition::English : Edition::Japanese;
+    if (variant == nullptr) return Edition::Japanese;
+    if (std::strcmp(variant->key, "english") == 0) return Edition::English;
+    if (std::strcmp(variant->key, "chinese") == 0) return Edition::Chinese;
+    return Edition::Japanese;
 }
 
 const char *region_name() {
-    return edition() == Edition::English ? "English ReTranslation v1.0.8 (ULJM-05957)"
-                                         : "Japanese Extra Edition (ULJM-05957)";
+    switch (edition()) {
+    case Edition::English: return "English ReTranslation v1.0.8 (ULJM-05957)";
+    case Edition::Chinese: return "Chinese translation of the original game (ULJM-05781)";
+    default: return "Japanese Extra Edition (ULJM-05957)";
+    }
+}
+
+std::uint32_t here(std::uint32_t extra_edition_address) {
+    if (edition() != Edition::Chinese) return extra_edition_address;
+    const auto *found = std::lower_bound(std::begin(kOriginal), std::end(kOriginal), extra_edition_address,
+                                         [](const EditionMapping &m, std::uint32_t a) { return m.extra_edition < a; });
+    return found != std::end(kOriginal) && found->extra_edition == extra_edition_address ? found->original : 0u;
 }
 
 std::uint32_t at(std::uint32_t eu_address) {
     const auto *found = std::lower_bound(std::begin(kVc3), std::end(kVc3), eu_address,
                                          [](const Mapping &m, std::uint32_t a) { return m.eu_address < a; });
-    return found != std::end(kVc3) && found->eu_address == eu_address ? found->address : 0u;
+    return found != std::end(kVc3) && found->eu_address == eu_address ? here(found->address) : 0u;
 }
 
 bool code_matches(Runtime &rt, std::uint32_t eu_function) {

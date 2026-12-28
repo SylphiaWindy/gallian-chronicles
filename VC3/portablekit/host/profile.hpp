@@ -164,6 +164,10 @@ struct ProfileVariant {
     // executable's code has this hash, the profile's main corpus runs it and
     // no corpus library of its own is needed. Null: a corpus of its own.
     const char *shared_code_sha256 = nullptr;
+    // An edition whose patch left files the game opens as PGD decrypted on its
+    // disc: such a file, one without the PGD magic, is read as it is when the
+    // game gives it a key, as custom firmware does. False: that is an error.
+    bool plain_pgd_files = false;
 };
 
 struct GameProfile {
@@ -195,6 +199,10 @@ struct GameProfile {
     // SHA-256 of the encrypted executable on the disc, and of the executable
     // the recompiled code was generated from. The installer checks both.
     const char *encrypted_executable_sha256;
+    // Other encryptions of the same executable, such as the store release's
+    // beside the disc's: SHA-256 of each EBOOT.BIN. They use the same tag and
+    // key and must decrypt to executable_sha256.
+    std::span<const char *const> other_encrypted_executables = {};
     const char *executable_sha256;
     // The "~PSP" header's tag at offset 0xD0 and the key it selects. The
     // framework knows the header layout; only the key is per-release.
@@ -339,6 +347,8 @@ struct GameProfile {
 // The edition whose executable, or encrypted EBOOT.BIN, has this SHA-256; null
 // for the profile's own and for an unknown one.
 [[nodiscard]] const ProfileVariant *find_variant(std::string_view executable_sha256);
+// True for the EBOOT.BIN of the profile's own release, in any encryption it knows.
+[[nodiscard]] bool is_release_eboot(std::string_view eboot_sha256);
 [[nodiscard]] const ProfileVariant *find_variant_by_encrypted(std::string_view eboot_sha256);
 // The profile's own executable or one of its editions'.
 [[nodiscard]] bool is_known_executable(std::string_view executable_sha256);

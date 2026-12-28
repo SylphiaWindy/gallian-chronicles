@@ -231,7 +231,7 @@ std::vector<std::uint8_t> prepare_executable(std::span<const std::uint8_t> eboot
         return {eboot_bin.begin(), eboot_bin.end()};
     }
     const ProfileVariant *variant = find_variant_by_encrypted(eboot_sha256);
-    if (variant == nullptr && eboot_sha256 != game().encrypted_executable_sha256)
+    if (variant == nullptr && !is_release_eboot(eboot_sha256))
         throw psprecomp::Error("EBOOT.BIN is not the supported executable of " + std::string(game().game_title) + " (" +
                                game().disc_id_display + ")");
     // The hash already pins the file; the profile names the key its tag selects.

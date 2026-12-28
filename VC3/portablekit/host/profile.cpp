@@ -36,6 +36,13 @@ const ProfileVariant *find_variant_by_encrypted(std::string_view eboot_sha256) {
     return nullptr;
 }
 
+bool is_release_eboot(std::string_view eboot_sha256) {
+    if (game().encrypted_executable_sha256 != nullptr && eboot_sha256 == game().encrypted_executable_sha256) return true;
+    for (const char *other : game().other_encrypted_executables)
+        if (eboot_sha256 == other) return true;
+    return false;
+}
+
 bool is_known_executable(std::string_view executable_sha256) {
     return (game().executable_sha256 != nullptr && executable_sha256 == game().executable_sha256) ||
            find_variant(executable_sha256) != nullptr;

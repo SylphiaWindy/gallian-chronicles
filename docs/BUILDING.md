@@ -36,7 +36,8 @@ the repository.
   `psprecomp-upstream\profiles\vc2\scripts\generate_aot.ps1` into
   `profiles\vc2\generated\`.
 - **VC3:** extract and prepare the executable with `VC3\scripts\extract-eboot.ps1`
-  and `prepare-elf.ps1`, then `VC3\scripts\generate-aot.ps1` into `VC3\generated\`.
+  and `prepare-elf.ps1`, then `VC3\scripts\generate-aot.ps1` into `VC3\generated\`. For the
+  Chinese translation, also `VC3\generated-variants\chinese\` (see `VC3\README.md`).
 
 ## 4. Build
 

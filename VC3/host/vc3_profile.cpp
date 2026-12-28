@@ -52,6 +52,14 @@ namespace {
 constexpr SaveFolder kSaveFolders[] = {
     // The Extra Edition's system data and saves (both editions).
     {"NPJH50491", "Valkyria Chronicles 3 Extra Edition system and save data", true},
+    // The original game's (the Chinese translation).
+    {"NPJH50343", "Valkyria Chronicles 3 system and save data", true},
+};
+
+// The PlayStation Store release's EBOOT.BIN: the disc's executable, encrypted
+// again (it decrypts to the same ELF with the same key; checked 2026-12-29).
+constexpr const char *kStoreEboots[] = {
+    "3e41864dd0a10cfae3cdd5dad99bbf93f17c7104853b27864ad77e39b2418ed7",
 };
 
 constexpr std::uint32_t kFontStyleBytes = 168u;
@@ -931,6 +939,21 @@ constexpr ProfileVariant kVariants[] = {
         .confirm_button = 1,
         .shared_code_sha256 = "595e7744a658b90c13d2a9ea75a4d940018212e1d950efcc3ec7792cf82f1699",
     },
+    // The Chinese translation (hhv2), made from the original game rather than
+    // the Extra Edition: another disc id and another executable (a plain ELF),
+    // so a corpus of its own (generated-variants/chinese/), patched at the same
+    // sites (cmake/vc3_sites.cmake), and its own addresses (vc3::here()). It
+    // keeps the Japanese console's buttons: Circle confirms.
+    {
+        .key = "chinese",
+        .name = "Chinese translation (hhv2)",
+        .executable_sha256 = "13768a86f965860ae59a6ac1bc1c16c36ef85c50897dd5cb7f23cd13d0f66447",
+        .disc_id = "ULJM05781",
+        .disc_id_display = "ULJM-05781",
+        .release_name = "the Chinese translation of the original Valkyria Chronicles 3",
+        .adhoc_product_code = "ULJM05781",
+        .plain_pgd_files = true,  // INSDIR/DATA.BIN is a plain CPK on its disc
+    },
 };
 
 const GameProfile &game() {
@@ -953,6 +976,7 @@ const GameProfile &game() {
         .param_sfo_path_on_disc = "PSP_GAME/PARAM.SFO",
         .release_name = "the Japanese Extra Edition",
         .encrypted_executable_sha256 = "3879146a4c4a9f31fa0435edd6c53c94e5e9e55bb838be269246cfd35e95dcbf",
+        .other_encrypted_executables = kStoreEboots,
         .executable_sha256 = "3109a796c4c50320c5277123bc28c34c49f5a9f8f2a9de0d4c9606a88e51efc5",
         .decryption_tag = 0xD91613F0u,
         // Tag-key material is a PSP file-format constant for tag D91613F0.

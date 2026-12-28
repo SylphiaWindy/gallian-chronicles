@@ -17,6 +17,12 @@
 // The Japanese Extra Edition (ULJM-05957) and the English ReTranslation v1.0.8
 // have the same code byte for byte (only text differs), so every address is
 // the same in both.
+//
+// The Chinese translation is made from the original game (ULJM-05781), another
+// executable: the same code nearly everywhere, at other addresses. here() gives
+// its address for an Extra Edition one, and at() goes through it. The ids that
+// cmake/vc3_sites.cmake passes to the hooks stay the Extra Edition's in every
+// edition, so tables keyed by them (vc3_tick.cpp) need no second copy.
 
 #pragma once
 
@@ -29,7 +35,7 @@ namespace portablekit::vc3 {
 // VC2's releases, kept so VC2's code compiles unchanged: VC3 is never one of
 // them, so VC2-only paths (`region() == Region::Europe`) stay off.
 enum class Region { Europe, Usa, Japan, Vc3 };
-enum class Edition { Japanese, English };
+enum class Edition { Japanese, English, Chinese };
 
 [[nodiscard]] Region region();
 [[nodiscard]] Edition edition();
@@ -41,7 +47,12 @@ enum class Edition { Japanese, English };
 // VC3 until measured there.
 inline constexpr bool kVc2Interface = false;
 
-// VC3's address for a VC2 Europe address; 0 when it is not known.
+// The running edition's address for an Extra Edition address; 0 when it is not
+// known. Valid once the edition is known (set_active_variant in main.cpp).
+[[nodiscard]] std::uint32_t here(std::uint32_t extra_edition_address);
+
+// VC3's address for a VC2 Europe address, in the running edition; 0 when it is
+// not known.
 [[nodiscard]] std::uint32_t at(std::uint32_t eu_address);
 
 // True when the code at at(eu_function) is VC2's function, ignoring the address

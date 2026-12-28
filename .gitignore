@@ -17,6 +17,7 @@ SAVEDATA/
 /psprecomp-upstream/profiles/*/generated-variants/
 /psprecomp-upstream/profiles/*/overlays/
 /VC3/generated/
+/VC3/generated-variants/
 
 # Installed data, dumps, captures, logs, saves
 /psprecomp-upstream/profiles/*/game/

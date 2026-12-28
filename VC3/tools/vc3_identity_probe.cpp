@@ -56,9 +56,11 @@ int main(int argc, char **argv) {
         const std::filesystem::path output_path = argv[2];
         const std::vector<std::uint8_t> encrypted = read_file(encrypted_path);
         const auto encrypted_hash = psprecomp::sha256_bytes(encrypted);
-        constexpr std::string_view expected_encrypted =
+        constexpr std::string_view disc_encrypted =
             "3879146a4c4a9f31fa0435edd6c53c94e5e9e55bb838be269246cfd35e95dcbf";
-        if (encrypted_hash != expected_encrypted)
+        constexpr std::string_view store_encrypted =
+            "3e41864dd0a10cfae3cdd5dad99bbf93f17c7104853b27864ad77e39b2418ed7";
+        if (encrypted_hash != disc_encrypted && encrypted_hash != store_encrypted)
             throw std::runtime_error("EBOOT.BIN does not match ULJM-05957 Extra Edition");
 
         const portablekit::install::TagKeyMaterial tag{

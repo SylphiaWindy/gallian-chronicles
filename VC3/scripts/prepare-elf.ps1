@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) { throw "VC3 EBOOT preparation failed with exit code $L
 $hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()
 $identity = [ordered]@{
     disc_id = "ULJM05957"
-    encrypted_eboot_sha256 = "3879146a4c4a9f31fa0435edd6c53c94e5e9e55bb838be269246cfd35e95dcbf"
+    encrypted_eboot_sha256 = (Get-FileHash -LiteralPath $input -Algorithm SHA256).Hash.ToLowerInvariant()
     prepared_elf_sha256 = $hash
     source = "User-owned Senjou no Valkyria 3 Extra Edition Japanese disc"
 } | ConvertTo-Json

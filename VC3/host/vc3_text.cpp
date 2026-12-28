@@ -978,11 +978,21 @@ std::uint64_t text_key(std::uint64_t hash, std::size_t length) { return hash ^ (
 
 // The edition's files: the Japanese release has its own (its messages are
 // Japanese, so other bytes and other rewrites): vc3-text-overrides-jp.json and
-// vc3-text-index-jp.tsv.
+// vc3-text-index-jp.tsv. So has the Chinese translation (-cn).
 const char *overrides_name() {
-    return edition() == Edition::Japanese ? "vc3-text-overrides-jp.json" : "vc3-text-overrides.json";
+    switch (edition()) {
+    case Edition::Japanese: return "vc3-text-overrides-jp.json";
+    case Edition::Chinese: return "vc3-text-overrides-cn.json";
+    default: return "vc3-text-overrides.json";
+    }
 }
-const char *index_name() { return edition() == Edition::Japanese ? "vc3-text-index-jp.tsv" : "vc3-text-index.tsv"; }
+const char *index_name() {
+    switch (edition()) {
+    case Edition::Japanese: return "vc3-text-index-jp.tsv";
+    case Edition::Chinese: return "vc3-text-index-cn.tsv";
+    default: return "vc3-text-index.tsv";
+    }
+}
 
 std::optional<fs::path> find_file(const char *name) {
     std::vector<fs::path> places;
@@ -1252,6 +1262,18 @@ std::string printable(const std::string &bytes) {
     return out;
 }
 
+// The bytes in hex, for the trace of the Chinese translation: its characters
+// are codes of its own font.
+std::string hex(const std::string &bytes) {
+    static constexpr char kDigits[] = "0123456789abcdef";
+    std::string out;
+    for (const char c : bytes.substr(0, 400)) {
+        out.push_back(kDigits[static_cast<std::uint8_t>(c) >> 4u]);
+        out.push_back(kDigits[static_cast<std::uint8_t>(c) & 15u]);
+    }
+    return out;
+}
+
 // The text to give the game instead of the one at `text` (or `text` itself).
 std::uint32_t substitute(std::uint32_t text, bool paged) {
     Rewrites &r = rewrites();
@@ -1261,7 +1283,7 @@ std::uint32_t substitute(std::uint32_t text, bool paged) {
     const int device = device_now();
     if (r.trace && r.traced.size() < 4000u && r.traced.insert(hash).second)
         std::cerr << "[vc3-text-trace] " << (paged ? "paged" : "layout") << " " << std::hex << hash << std::dec << " "
-                  << bytes.size() << " \"" << printable(bytes) << "\"\n";
+                  << bytes.size() << " \"" << printable(bytes) << "\"" << (edition() == Edition::Chinese ? " " + hex(bytes) : std::string{}) << "\n";
     if (const auto found = r.by_hash.find(text_key(hash, bytes.size())); found != r.by_hash.end()) {
         // A whole message before a page of another with the same bytes.
         Hit hit = found->second.front();
@@ -1354,6 +1376,11 @@ std::uint32_t substitute(std::uint32_t text, bool paged) {
         std::cerr << "[vc3-text] not in the index (" << (paged ? "paged box" : "layout") << ", " << bytes.size()
                   << " bytes, " << std::hex << hash << std::dec << "): \"" << printable(bytes) << "\"\n";
     if (paged) return text;
+    // The Chinese translation's font gives nearly every code to a Chinese
+    // character: the Shift-JIS symbols are other characters there (its own □ is
+    // 0x81A5), and so are codes free_codes() hands out (0x81D9 is 要). Its text
+    // keeps the font's ○ × △ □.
+    if (edition() == Edition::Chinese) return text;
     if (const std::optional<std::string> out = convert_symbols(bytes, device)) {
         if (const std::uint32_t at = store(r.ring, kRing, kRingEnd, *out, true); at != 0u) return at;
     }

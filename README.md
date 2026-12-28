@@ -22,7 +22,7 @@ disc image, generated code, game text or game artwork. You need your own copy:
 | Game | What the launcher accepts |
 |---|---|
 | Valkyria Chronicles II | An uncompressed `.iso` of the Europe (ULES-01417), North America or Japan release |
-| Valkyria Chronicles 3 | An uncompressed `.iso` of *Senjou no Valkyria 3 Extra Edition* (Japan, ULJM-05957; UMD or PlayStation Store), or of the *Valkyria Chronicles 3 ReTranslation Extra Edition* (v1.0.8) made from it |
+| Valkyria Chronicles 3 | An uncompressed `.iso` of *Senjou no Valkyria 3 Extra Edition* (Japan, ULJM-05957; UMD or PlayStation Store), or of the *Valkyria Chronicles 3 ReTranslation Extra Edition* (v1.0.8) made from it. Built from source, also the Chinese translation (hhv2) of the original *Senjou no Valkyria 3* (ULJM-05781) |
 
 Each disc image is checked by its hash before anything is set up.
 

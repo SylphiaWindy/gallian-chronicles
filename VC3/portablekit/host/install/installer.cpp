@@ -161,7 +161,7 @@ Inspection inspect(const std::filesystem::path &path) {
                        result.eboot_bin[2] == 'L' && result.eboot_bin[3] == 'F';
     // The release, an edition of it (ProfileVariant), or a plain executable
     // the profile agrees to run without knowing it.
-    const bool known = eboot_sha256 == portablekit::game().encrypted_executable_sha256 ||
+    const bool known = portablekit::is_release_eboot(eboot_sha256) ||
                        portablekit::find_variant_by_encrypted(eboot_sha256) != nullptr ||
                        (plain && portablekit::is_known_executable(eboot_sha256));
     if (!known && plain && portablekit::game().run_unknown_executables)
